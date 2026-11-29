@@ -13,7 +13,6 @@ const CATEGORIES: (AuditCategory | 'all')[] = [
   'all',
   'auth',
   'pin',
-  'bookmark',
   'container',
   'git',
   'backup',

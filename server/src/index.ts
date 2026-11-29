@@ -15,7 +15,6 @@ import { SystemService } from './services/system.service.js';
 import { TailscaleService } from './services/tailscale.service.js';
 import { SslService } from './services/ssl.service.js';
 import { PinsService } from './services/pins.service.js';
-import { BookmarksService } from './services/bookmarks.service.js';
 import { NotificationsService } from './services/notifications.service.js';
 import { GitProjectsService, RebuildCommand } from './services/git-projects.service.js';
 import { GitDiscoveryService } from './services/git-discovery.service.js';
@@ -92,7 +91,6 @@ async function bootstrap() {
     void pollTunnelStates();
     setInterval(pollTunnelStates, 120_000).unref();
   }
-  const bookmarksService = new BookmarksService();
   const notificationsService = new NotificationsService();
   const gitProjectsService = new GitProjectsService(notificationsService);
   const gitDiscoveryService = new GitDiscoveryService();
@@ -489,86 +487,6 @@ async function bootstrap() {
   app.post('/api/notifications/clear', async () => {
     notificationsService.clear();
     return { success: true };
-  });
-
-  app.get('/api/bookmarks', async () => {
-    return bookmarksService.getAll();
-  });
-
-  app.get('/api/bookmarks/groups', async () => {
-    return bookmarksService.getGroups();
-  });
-
-  app.post('/api/bookmarks/groups', async (request, reply) => {
-    const body = request.body as { name?: string };
-    if (!body?.name?.trim()) {
-      reply.status(400);
-      return { success: false, message: 'Group name is required' };
-    }
-    const groups = bookmarksService.addGroup(body.name);
-    return { success: true, groups };
-  });
-
-  app.post('/api/bookmarks', async (request, reply) => {
-    const body = request.body as { name?: string; url?: string; group?: string };
-    if (!body?.name?.trim() || !body?.url?.trim()) {
-      reply.status(400);
-      return { success: false, message: 'name and url are required' };
-    }
-    const record = bookmarksService.add(body.name, body.url, body.group);
-    auditLogService.log('bookmark', 'info', `Added bookmark ${body.name}`, { actor: actorFor(request) });
-    return { success: true, bookmark: record };
-  });
-
-  app.put('/api/bookmarks/reorder', async (request, reply) => {
-    const body = request.body as { ids?: string[] };
-    if (!Array.isArray(body?.ids)) {
-      reply.status(400);
-      return { success: false, message: 'ids array is required' };
-    }
-    const bookmarks = bookmarksService.reorder(body.ids);
-    return { success: true, bookmarks };
-  });
-
-  app.put('/api/bookmarks/:id', async (request, reply) => {
-    const { id } = request.params as { id: string };
-    const body = request.body as { name?: string; url?: string; group?: string };
-    if (!body?.name?.trim() || !body?.url?.trim()) {
-      reply.status(400);
-      return { success: false, message: 'name and url are required' };
-    }
-    const record = bookmarksService.update(id, body.name, body.url, body.group);
-    if (!record) {
-      reply.status(404);
-      return { success: false, message: 'Bookmark not found' };
-    }
-    return { success: true, bookmark: record };
-  });
-
-  app.delete('/api/bookmarks/:id', async (request) => {
-    const { id } = request.params as { id: string };
-    bookmarksService.remove(id);
-    return { success: true };
-  });
-
-  app.put('/api/bookmarks/groups/rename', async (request, reply) => {
-    const body = request.body as { oldName?: string; newName?: string };
-    if (!body?.oldName?.trim() || !body?.newName?.trim()) {
-      reply.status(400);
-      return { success: false, message: 'oldName and newName are required' };
-    }
-    const count = bookmarksService.renameGroup(body.oldName, body.newName);
-    auditLogService.log('bookmark', 'info', `Renamed shortcut group '${body.oldName}' to '${body.newName}' (${count} items)`, { actor: actorFor(request) });
-    return { success: true, count, bookmarks: bookmarksService.getAll() };
-  });
-
-  app.delete('/api/bookmarks/groups/:groupName', async (request, reply) => {
-    const { groupName } = request.params as { groupName: string };
-    const { deleteShortcuts } = request.query as { deleteShortcuts?: string };
-    const shouldDelete = deleteShortcuts === 'true';
-    const count = bookmarksService.deleteGroup(decodeURIComponent(groupName), shouldDelete);
-    auditLogService.log('bookmark', 'info', `Deleted shortcut group '${groupName}' (removed shortcuts: ${shouldDelete})`, { actor: actorFor(request) });
-    return { success: true, count, bookmarks: bookmarksService.getAll() };
   });
 
   app.post('/api/git-projects/:containerName', async (request, reply) => {

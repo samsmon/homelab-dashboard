@@ -5,7 +5,6 @@ import { CockpitSnapshot } from '../types.js';
 import { redactText, formatBytes, formatNetworkRate } from '../utils/formatters.js';
 import { HostSummaryTiles } from '../components/HostSummaryTiles.js';
 import { AppUpdateBanner } from '../components/AppUpdateBanner.js';
-import { BookmarksSection } from '../components/BookmarksSection.js';
 import { PerformanceGraph } from '../components/PerformanceGraph.js';
 import { useMetricHistory } from '../context/MetricHistoryContext.js';
 
@@ -208,8 +207,6 @@ export const HomePage: React.FC<HomePageProps> = ({ snapshot, throughput, isPriv
           <ArrowRight className="h-4 w-4 text-cockpit-muted" />
         </Link>
       </div>
-
-      <BookmarksSection />
     </div>
   );
 };

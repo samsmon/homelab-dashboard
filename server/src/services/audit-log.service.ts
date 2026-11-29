@@ -11,7 +11,6 @@ export type AuditLevel = 'info' | 'warn' | 'error';
 export type AuditCategory =
   | 'auth'
   | 'pin'
-  | 'bookmark'
   | 'container'
   | 'git'
   | 'backup'
